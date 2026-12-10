@@ -1,0 +1,5 @@
+{"kind":"can","now_ns":100,"capture_seq":1,"can_id":529,"flags":0,"data_hex":"0001010900000050","source_time":{"clock_domain":"boot-test","value_ns":100,"uncertainty_ns":0}}
+{"kind":"can","now_ns":100,"capture_seq":2,"can_id":545,"flags":0,"data_hex":"0000000000000000","source_time":{"clock_domain":"boot-test","value_ns":100,"uncertainty_ns":0}}
+{"kind":"imu","now_ns":100,"payload":{"source_id":"yaw_motion","source_instance":"yaw_motion-1","seq":1,"source_timestamp":{"clock_domain":"boot-test","value_ns":100,"uncertainty_ns":0},"simulated":true,"valid":true,"frame":"imu","angular_velocity":{"x":0,"y":0,"z":0},"angular_velocity_unit":"rad/s"}}
+{"kind":"can","now_ns":110,"capture_seq":3,"can_id":545,"flags":0,"data_hex":"0190000000000000","source_time":{"clock_domain":"boot-test","value_ns":110,"uncertainty_ns":0}}
+{"kind":"can","now_ns":120,"capture_seq":4,"can_id":545,"flags":0,"data_hex":"0000000000000000","source_time":{"clock_domain":"boot-test","value_ns":120,"uncertainty_ns":0}}

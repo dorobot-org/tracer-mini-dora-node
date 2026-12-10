@@ -1,0 +1,18 @@
+# The Tracer's garage in the simulator (Dora Nav nav modules P3): the world is the garage_20261121 grid (sim2d
+# ray-casts map.grid_yaml), the start pose and goals are tracer_garage_carto's, but the Cartographer map bundle is built
+# IN THE SIMULATOR by carto2d itself, so it matches what sim2d's scans show (the real A2M8 map does not: on 2026-12-02
+# carto2d stayed at trust 2 on tracer_garage_carto in L2). Generated, not committed: tools/sim_garage_carto.sh runs the
+# core's make_sim_map.py (one lap from the start pose back to it, ending on its heading, so the map's last node is the
+# start pose; the map origin is start_pose) and make_dataset.py (the same lap as the L1-loc dataset). For the
+# conformance suite only (L1-loc, L2); a real car uses tracer_garage_carto.
+site: sim_garage_carto
+map:
+  pcd: /home/nvidia/nvme/tracer_slam/maps/garage_20261121/map.pcd        # Studio's 3D view only
+  grid_yaml: /home/nvidia/nvme/tracer_slam/maps/garage_20261121/map.yaml # the simulated world, planner, Studio
+  carto2d_map: /home/nvidia/nvme/tracer_slam/maps/sim_garage_carto/current
+replay:                            # this site's L1-loc dataset (robot_profile 1.4), from the same script
+  carto2d: /home/nvidia/nvme/tracer_slam/datasets/tracer_mini_2d_sim_garage.navrec
+start_pose: {x: -0.06, y: 0.015, yaw_deg: 4.4}
+test_goals:
+  - {id: P, x: 0.0, y: 1.0, yaw_deg: 0.0}
+  - {id: P5, x: 0.0, y: 0.0, yaw_deg: 0.0}

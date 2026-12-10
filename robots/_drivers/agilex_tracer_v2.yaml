@@ -1,0 +1,63 @@
+# Chassis driver of the tracer-mini-dora-node package: AgileX Tracer / Tracer Mini over CAN (SocketCAN), AgileX
+# protocol V2: 0x111 motion / 0x421 control mode out, 0x211 system / 0x221 motion state in.
+# tracer_mini_node.chassis_node (Python, the dora venv), a port of Dora Nav's in-tree C++ tracer_dora_node (driver
+# tracer_agilex) without ugv_sdk. Interface as Dora Nav's docs/CHASSIS_CONTRACT.md: cmd_vel / arm / estop / tick in,
+# odom / state out. Every relative path here is relative to this package's root (Dora Nav
+# tools/profile/profile_lib/layout.py).
+name: agilex_tracer_v2
+kind: chassis
+chassis_contract_version: 1       # docs/CHASSIS_CONTRACT.md version this driver keeps (L0 static.chassis_contract)
+odom_type: odom.wheel/v2          # odom carries header.stamp_mono (CLOCK_MONOTONIC of the CAN frame): Cartographer needs it
+implemented: true
+config:                           # gen/chassis.json = default <- robot chassis.params <- from_profile
+  default: tracer_mini_node/config/agilex_tracer_v2_default.json
+  required_params: [port]         # chassis.params must give the CAN interface
+  from_profile:                   # config key: profile field (that field is the only source)
+    max_v: kinematics.max_linear
+    max_w: kinematics.max_angular
+bringup_link_param: port          # chassis.params.port is a network link: autostart waits until it is UP
+node:
+  path: nodes/chassis.py          # or the pip entry point tracer-mini-chassis (found on PATH)
+  restart_policy: on-failure      # e.g. the USB-CAN adapter vanished; it always restarts disarmed (L1 C1.restart_disarmed)
+  restart_delay: 1.0
+  max_restart_delay: 10.0
+  args: "@GEN@/chassis.json"
+  inputs:
+    cmd_vel: cmd_gate/cmd_vel
+    arm: navcmd/arm
+    estop: navcmd/estop
+    tick: dora/timer/millis/20
+  outputs: [odom, state]
+double:                           # the conformance kit's stand-in for the base, runs on vcan0
+  program: nodes/fake_base.py     # relative to this package
+  args: [--iface, vcan0]
+  bind: {params: {port: vcan0, odom_yaw_scale: 1.0}}   # chassis.params overrides for the test run (never the real
+                                  # link); every chassis.params key of a profile needs one, with another value
+                                  # (agilex_tracer_mini_2d: odom_yaw_scale 0.88), or Dora Nav's L1 refuses
+  requires: [vcan0]
+  events: {base_silent: base_silent, rc_override: rc_override, base_fault: base_fault}
+  not_ready: [no_feedback, low_battery]
+# Opt-in SDK execution /2 (nav-exec/2, simulation only): nodes/chassis.py runs tracer_mini_node.execution when its
+# config has an `execution` object (Dora Nav's render_execution_configs writes it; the /1 render above never does).
+# The driver advertises the /2 software interfaces; this declares no hardware evidence or local confirmation, and
+# run_node refuses anything but simulation. Roles: system (0x211) and linear_motion (0x221) from the base,
+# yaw_motion from the Mid-360 IMU (feedback_imu). Values: robots/agilex_tracer_mini/execution_v2.yaml.
+execution:
+  protocol: nav-exec/2
+  capabilities:
+  - execution.feedback/2
+  - execution.arm_ack/2
+  - execution.command_fence/2
+  - execution.mode/1
+  feedback_roles:
+  - system
+  - linear_motion
+  - yaw_motion
+  inputs:
+    cmd_vel: chassis.execution_command/v2
+    arm: chassis.execution_arm/v2
+    feedback_imu: sensor.execution_imu/v1
+    source_control: source.binding/v1
+  outputs:
+    state: chassis.execution_state/v2
+    source_reply: source.binding/v1

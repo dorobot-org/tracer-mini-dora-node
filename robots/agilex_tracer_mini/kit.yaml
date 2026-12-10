@@ -1,0 +1,11 @@
+# Conformance kit for the AgileX Tracer Mini (Dora Nav docs/ROBOT_KIT.md). The double lives in
+# robots/_drivers/agilex_tracer_v2.yaml.
+kit_version: 1
+robot: agilex_tracer_mini
+stack: lio3d
+claims: 4                         # L4 on the real car 2026-11-29 with this package's node (package 718f3fb, Dora Nav
+                                  # fd24411, Orin, site tracer_garage_20261121): 71 PASS = L2 63 (double on vcan0 +
+                                  # simulation) + L4 8 (preflight, arm, goal, disarm, estop, release)
+live:
+  max_goal_dist_m: 1.0            # `live goal` refuses a goal farther than this from the robot
+exceptions: []

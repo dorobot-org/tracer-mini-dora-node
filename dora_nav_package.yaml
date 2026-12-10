@@ -1,0 +1,99 @@
+# A robot package for Dora Nav (Dora Nav docs/INTEGRATION.md section 9: manifest format 1.0; plan
+# docs/superpowers/plans/2026-11-29-robot-package-plan.md). Dora Nav's tools look up robots/, robots/_drivers/ and
+# sites/ here first, then in Dora Nav (its Livox Mid-360 driver is reused):
+# render.py / run.py --package <this directory> --workspace <a directory outside Dora Nav>.
+# A Dora Nav with interface versions (contracts/versions.yaml, R1, 2026-11-30 or later) checks `requires` below
+# before reading anything else here; one from before R1 (fd24411) ignores them.
+manifest_version: 1
+package: tracer-mini-dora-node
+requires:                          # the interface versions this package needs (Dora Nav contracts/README.md)
+  # driver_description 1.2 / chassis_contract 1.3 need a core with the execution overlay (2026-12-03/04); earlier
+  # verified cores below without the execution overlay predate it and refuse this package: re-run /1 L0-L4 on the newer core first.
+  robot_profile: ">=1.4,<2"        # robots/agilex_tracer_mini; agilex_tracer_mini_2d: sensors table, pipeline,
+                                   # site map resources (tracer_garage_carto: carto2d_map), sim2d scan dropout (1.3),
+                                   # the sites' replay: datasets (1.4)
+  driver_description: ">=1.2,<2"   # robots/_drivers/agilex_tracer_v2.yaml (odom_type 1.1; the optional /2 `execution` 1.2)
+  chassis_contract: ">=1.3,<2"     # the optional rc (1.1); the opt-in /2 chassis port types (1.3)
+  sensor_formats: [MID360, IMU_JSON]   # Dora Nav's livox_mid360 (point cloud and its built-in IMU), reused
+verified:                          # accepted combinations (records only, not used for the compatibility check)
+  - core: {repo: https://github.com/dora-rs/dora-nav, branch: feature/hunter-se,
+           commit: fd2441126d87b9b65d5d805af220b47cb69f52a9}
+    package_commit: de983c397c74245235dbf1177002a1a00252671e
+    date: 2026-11-29
+    levels: "L0-L2 sim, 63 PASS, 0 FAIL (Orin, Dora Nav read-only)"
+    report: README.md "Status"
+  - core: {repo: https://github.com/dora-rs/dora-nav, branch: feature/hunter-se,
+           commit: fd2441126d87b9b65d5d805af220b47cb69f52a9}
+    package_commit: 718f3fbf6d71719dcd3a516a3a43b1024f354f0a
+    date: 2026-11-29
+    levels: "L4 real car, 71 PASS, 0 FAIL, kit claims 4 (Orin, the garage)"
+    report: README.md "Status"
+  - core: {repo: https://github.com/dora-rs/dora-nav, branch: feature/hunter-se,
+           commit: f032f230fb0a54cd218e4f280afb9913e8a5f60c}
+    package_commit: 965e40d1be73b44aa8c568622cfe26ccecfe96f5   # local, before the rebase onto the Orin's 8aee961 (odom_yaw_scale, stamp_mono, rplidar moved out); rebased as 1a71bad: package tests 103 passed, L0 10 PASS on Dora Nav a6908ca
+    date: 2026-11-30
+    levels: "R3, Xavier dnx container (not the Orin), from workspaces: L0-L2 64 PASS (L1 double on vcan0 incl.
+      C2.rc_flag, L2 sim in the garage map); autostart.sh / autostop.sh from a workspace with a vcan0 copy (tracer-nav
+      Running, 14 nodes, adapter listening only), rollback to the in-tree entry apps/tracer/autostart.sh (stub dora)
+      and forwards again. No real car on this core (the Orin's L4 is fd24411)"
+    report: Dora Nav docs/superpowers/plans/2026-11-30-r3-export-packages.md
+  - core: {repo: https://github.com/dora-rs/dora-nav, branch: feature/hunter-se,
+           commit: 90c80de37ed27d88c1b921babbd29ad5bbbff0cf}
+    package_commit: 901c79ca7a21d724f678eacf85b0e457a6af26b8
+    date: 2026-12-01
+    levels: "R4, Orin, real car L4 from a read-only core (a clean checkout, chmod -R a-w) + this package from a
+      workspace, started by the dora-nav unit (install_autostart.sh --workspace --package): 72 PASS, 0 FAIL, 0 SKIP
+      = L0-L2 64 (double on vcan0 + simulation, N1 / N2) + L4 8 (preflight, arm, a 0.51 m goal SUCCEEDED in 4.0 s
+      1.5 cm and 6.85 deg off, disarm, estop, release); nothing written in the core (find -newer)"
+    report: Dora Nav docs/superpowers/reports/2026-12-01-tracer-r4-report_l4.json (dora-nav 1388ca7, on top of 90c80de)
+  - core: {repo: https://github.com/dora-rs/dora-nav, branch: feature/hunter-se,
+           commit: 3f09e30c5782a33686c4be2c0c9d5e0a8ed149b2}
+    package_commit: 84a80d56a71e36c744417a5068d308095cc5b498
+    date: 2026-12-01
+    levels: "agilex_tracer_mini, the Orin's deployment moved to this core (read-only clone, workspace, dora-nav unit):
+      L0-L2 69 PASS (R4's 64 + the nav-modules L0 checks) + real car L4 8 (preflight, arm, a 0.39 m goal SUCCEEDED in
+      3.4 s 2.8 cm / 1.3 deg off, disarm, estop, release) = 77 PASS, 0 FAIL, 0 SKIP; nothing written in the core"
+    report: Orin ~/nvme/dora-lab/ws/tracer_3f09e30/conformance/agilex_tracer_mini/report_l4.json
+  - core: {repo: https://github.com/dora-rs/dora-nav, branch: feature/hunter-se,
+           commit: 3f09e30c5782a33686c4be2c0c9d5e0a8ed149b2}
+    package_commit: b98dfc3dd23d063ed96ea7f89db7b85ee64bdb65
+    date: 2026-12-01
+    levels: "agilex_tracer_mini_2d with dora-nav-lidar2d f895064 and dora-nav-cartographer dbbb521, site
+      tracer_garage_carto, real car (Orin, the garage): L0-L1 44 PASS + the 8 L4 checks PASS (preflight, arm, a 0.41 m
+      goal SUCCEEDED in 3.6 s 0.9 cm / 1.6 deg off, disarm, estop, release) = 52 PASS, 0 FAIL, 0 SKIP; report level
+      L1 (no L2 until the simulation has 2D scans, Dora Nav nav-modules P2). Long run: 20 garage loops x 7 goals =
+      140/140 SUCCEEDED in about 26 min, error median 2.2 cm, max 4.5 cm, localization ok in every 0.2 s poll"
+    report: Orin ~/nvme/dora-lab/ws/tracer2d/conformance/agilex_tracer_mini_2d/report_l4.json, live_carto/nav2d_core
+  - core: {repo: https://github.com/dora-rs/dora-nav, branch: feature/nav-modules-p3,
+           commit: 9ad6eaf8e27d425fb933318a420ab8d95c2faef4}
+    package_commit: d2ac43b644d9ba4180426047fe9718a21c9d83cd
+    date: 2026-12-02
+    levels: "agilex_tracer_mini_2d on sim_garage_carto (Orin, from workspaces; dora-nav-lidar2d f895064,
+      dora-nav-cartographer 2be2c46): L0-L2 80 PASS, 0 FAIL, 0 SKIP, level L2 -- L1-loc 9 loc.* on the generated
+      dataset, L2 with carto2d in the loop on the map built in the simulator; kit claims 2. At tracer_garage_carto
+      L1 is 44 PASS + 9 loc.* SKIP (the dataset is sim_garage_carto's), level L0"
+    report: Dora Nav docs/superpowers/plans/2026-12-02-nav-modules-p3.md "执行记录"
+  - core: {repo: https://github.com/dora-rs/dora-nav, branch: feature/hunter-se,
+           commit: b7e7d215cdf726551bcf41f7b6adf341eb23698e}
+    package_commit: 5b3ab951e7f19f1e33e2cbe91072f157feee433b
+    date: 2026-12-03
+    levels: "agilex_tracer_mini_2d at tracer_garage_carto (Orin deployment, read-only core; dora-nav-lidar2d f895064,
+      dora-nav-cartographer a09c6d7): L0-L2 81 PASS (L1-loc on the site's own dataset, L2 with carto2d in the loop on
+      the A2M8 map's grid) + the 8 L4 checks on the real car (a 0.88 m goal SUCCEEDED in 7.0 s, 2.5 cm / 5.4 deg off)
+      = 89 PASS, 0 FAIL, 0 SKIP, level L4; kit claims 4"
+    report: Orin ~/nvme/dora-lab/ws/tracer2d_b7e7d21/conformance/agilex_tracer_mini_2d/report_l4.json
+  - core: {repo: https://github.com/dora-rs/dora-nav, branch: main,
+           commit: ab1abf954be4256982a6f506d746e1d6c7398c11}
+    package_commit: f3b11cdbe7356ff63c6bb13eeef73b243e62823a
+    date: 2026-12-09
+    levels: "agilex_tracer_mini_2d at tracer_garage_carto (Orin deployment cutover, read-only core, dora-nav unit
+      af0ddc64; dora-nav-lidar2d cd447468, dora-nav-cartographer 02b690dc): L0-L2 81 PASS (L1-loc on the site's own
+      dataset, L2 with carto2d in the loop on the A2M8 map's grid) + the 8 L4 checks on the real car (preflight, arm,
+      a 0.87 m goal (1.500, 0.300, 83 deg) SUCCEEDED in 8.4 s, 1.1 cm / 5.35 deg off, disarm, estop stillness 0.23 cm,
+      release; +571 CAN TX frames all between arm and disarm) = 89 PASS, 0 FAIL, 0 SKIP, level L4; nothing written in
+      the core (find -newer = 0)"
+    report: Orin ~/nvme/dora-lab/ws/tracer2d_ab1abf95/conformance/agilex_tracer_mini_2d/report_l4.json
+provides:
+  robots: [agilex_tracer_mini, agilex_tracer_mini_2d]
+  drivers: [agilex_tracer_v2]
+  sites: [tracer_garage_20261121, tracer_garage_carto, sim_garage_carto]

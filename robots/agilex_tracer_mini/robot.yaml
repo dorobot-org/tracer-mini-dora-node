@@ -1,0 +1,75 @@
+# tracer-mini-dora-node: AgileX Tracer Mini (differential) + Livox Mid-360 top mount, computer: Jetson AGX Orin.
+# The same robot as Dora Nav's in-tree robots/tracer_mini (every physical value and every tuning value copied from it
+# at Dora Nav fd24411), with this package's chassis driver agilex_tracer_v2. robot_id, apps_dir and dataflow_name stay
+# the Tracer's (tracer / tracer / tracer-nav): nav_logger's log directory (~/nvme/tracer_nav/dora_logs, read by
+# `run.py live`), Studio's dviz/tracer/... and the tools that name tracer-nav keep working.
+# Angles in radians. Body-fixed values are in base_footprint = the turning centre on the ground (drive axle, 0.09 m
+# behind the front edge, measured 2026-11-05).
+robot: agilex_tracer_mini
+robot_id: tracer
+apps_dir: tracer
+dataflow_name: tracer-nav
+
+base:
+  footprint: [[0.09, 0.20], [0.09, -0.20], [-0.31, -0.20], [-0.31, 0.20]]   # body 0.40 x 0.40 m
+  base_link: {xyz: [-0.11, 0, 0.065], rpy: [0, 0, 0]}                     # tracer-mini-ros2 URDF body centre
+
+kinematics:
+  type: differential
+  max_linear: 0.2                 # m/s: RPP desired speed, cmd_gate and chassis caps (Nav2 nav2_tracer_map.yaml)
+  max_angular: 0.6                # rad/s
+  min_linear: 0.0                 # no dead band
+  rotate_to_heading: {min_angle: 0.785}   # rotate in place first beyond 45 deg, at max_angular (the default)
+  final_heading: {min_angular_vel: 0.15, gain: 1.5}
+
+chassis:
+  driver: agilex_tracer_v2
+  node_id: tracer
+  params: {port: can_usb}         # USB-CAN (gs_usb, udev name can_usb), 500 kbit/s
+
+sensors:
+  lidar:
+    driver: livox_mid360
+    mount: {xyz: [0.03, 0, 0.414], rpy: [0, 0, 0]}                     # livox_frame (URDF, PR #3 cc9457a)
+    imu_in_lidar: {xyz: [0.011, 0.02329, -0.04412], rpy: [0, 0, 0]}    # Mid-360 manual
+    imu_accel_unit: g
+    network: {nic: eno1, host_ip: 192.168.2.50, lidar_ip: 192.168.2.158}
+
+obstacles:                        # cloud_to_scan, in base_footprint
+  z_band: [0.10, 0.60]
+  range: [0.15, 8.0]
+
+modules:                          # tuning over each module's default file (as Dora Nav's robots/tracer_mini)
+  pure_pursuit:
+    lookahead_dist: 0.6
+    min_lookahead_dist: 0.3
+    max_lookahead_dist: 0.9
+    regulated_linear_scaling_min_speed: 0.1
+    min_approach_linear_velocity: 0.1
+    use_collision_detection: true # stop zone = footprint + 0.10 m, derived
+    xy_goal_tolerance: 0.05
+    yaw_goal_tolerance: 0.1396
+    path_timeout_s: 2.5
+    scan_timeout_s: 1.0
+    pose_timeout_s: 0.5
+  astar_planner:
+    inflation_radius: 0.55
+    goal_tolerance: 0.3
+    replan_period_s: 1.0
+    resample_m: 0.1
+    unknown_is_lethal: true
+    clearance_radius: 0.35        # every cell closer than 0.35 m to an obstacle costs like a 1 m detour
+    clearance_penalty: 1000
+  super_lio:                      # as Dora Nav's robots/tracer_mini since its f1ac3ed (the module default became
+    lio.map.save_map_dir: /tmp/super_lio_tracer_unused   # robot-neutral): the values this package was verified with
+    lio.ros.lidar_topic: /livox/lidar                    # at fd24411; unused (save_map is off, the Dora node reads no
+    lio.ros.imu_topic: /livox/imu                        # topics), kept so the render equals the in-tree Tracer's
+
+bringup:
+  conflicting_user_units: [superlio-loc, tracer-loc]   # the old ROS 2 stack's user units (same lidar / chassis)
+
+studio:
+  model:
+    file: model/tracer_mini.stl   # see model/NOTICE.md
+    color: [64, 64, 64, 255]
+    pose: {xyz: [0, 0, 0], rpy: [0, 0, 0]}   # the STL is already in base_footprint

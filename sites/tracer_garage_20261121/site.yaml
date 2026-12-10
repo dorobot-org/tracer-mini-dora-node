@@ -1,0 +1,12 @@
+# The Tracer's garage on the Orin (the map is this machine's: absolute paths). Same garage and map as Dora Nav's
+# sites/garage_20261121 (formal map rebuilt 2026-11-21 evening with wide passages, tracer_slam), under this package's
+# name.
+site: tracer_garage_20261121
+map:
+  pcd: /home/nvidia/nvme/tracer_slam/maps/garage_20261121/map.pcd        # hdl, loc_refine (MAP_PCD), Studio
+  grid_yaml: /home/nvidia/nvme/tracer_slam/maps/garage_20261121/map.yaml # planner, Studio
+start_pose: {x: -0.06, y: 0.015, yaw_deg: 4.4}   # base_footprint cold-start pose (the ROS bench pose)
+# Conformance sim goals (map frame): P = the passage point, P5 = the mapping start
+test_goals:
+  - {id: P, x: 0.0, y: 1.0, yaw_deg: 0.0}
+  - {id: P5, x: 0.0, y: 0.0, yaw_deg: 0.0}

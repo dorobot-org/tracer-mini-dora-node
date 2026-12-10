@@ -1,0 +1,18 @@
+# The Tracer's garage for the 2D variant: the same site frame and goals as tracer_garage_20261121, plus the
+# Cartographer map bundle (carto2d_map) built through Dora Nav (render --flow mapping, 3f09e30) on the car with the A2M8
+# on 2026-12-02, started on the start mark (CARTO_MAP_ORIGIN = start_pose, so map.carto.yaml's T puts it in the site
+# frame). The bundle of 2026-11-30 (garage_20261121_carto, live_carto garage1_site) agrees within 2.6 cm / 1.5 deg.
+# No map.grid_yaml (Dora Nav nav modules P4): the planner, the Studio bridge and sim2d take the bundle's own grid
+# (provides: {grid_yaml: map.yaml}) at the version carto2d is pinned to, so in the conformance suite the simulated world
+# is the real A2M8 map and carto2d localizes in L2 on the map it uses on the car. replay: is this site's L1-loc dataset
+# (robot_profile 1.4), recorded here by tools/garage_carto_dataset.sh (generated, not committed).
+site: tracer_garage_carto
+map:
+  pcd: /home/nvidia/nvme/tracer_slam/maps/garage_20261121/map.pcd        # Studio's 3D view only
+  carto2d_map: /home/nvidia/nvme/tracer_slam/maps/garage_20261201_carto_core/current
+replay:
+  carto2d: /home/nvidia/nvme/tracer_slam/datasets/tracer_mini_2d_garage_carto.navrec
+start_pose: {x: -0.06, y: 0.015, yaw_deg: 4.4}
+test_goals:
+  - {id: P, x: 0.0, y: 1.0, yaw_deg: 0.0}
+  - {id: P5, x: 0.0, y: 0.0, yaw_deg: 0.0}

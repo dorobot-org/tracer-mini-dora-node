@@ -1,0 +1,61 @@
+# The Tracer Mini's nav-exec/2 values (simulation only). Not part of robot.yaml: Dora Nav's profile schema refuses
+# fields it does not know, and the /1 render must not change. Dora Nav's render.py has no /2 path yet: its
+# render_execution_configs takes a complete nav-exec/2 profile (gate, navcmd, driver, gateway, source templates).
+# tests/test_execution_render_v2.py builds that profile from these values and robot.yaml over Dora Nav's offline schema,
+# renders it with a Dora Nav checkout (DORA_NAV_ROOT, Tracer Mini T1/T2: 1da2993a or later) and runs this driver from
+# the rendered chassis.json; tests/test_execution_package.py checks the values against this driver without Dora Nav.
+#
+# The per-role limits under `feedback` are for both the driver's feedback collector and the gate's stop window
+# (gate.window.sources): the gate builds stop evidence from at least two samples of every role after a fence, so at
+# 5 Hz the system role gives evidence 200-400 ms after the stop, and a window max_gap under 250 ms never gives any.
+# Dora Nav does not check that the window's limits equal the driver's (1da2993a): a /2 profile copies `feedback` into
+# both. The window's own window_ns, stop_linear and stop_angular are not set here: Dora Nav's Tracer profile sets
+# them. Plan O8 is ruled (2026-12-09): window_ns = 190 ms, the most that still gives the gateway stop evidence within
+# 500 ms at the 5 Hz system role (P4A's 200 ms, one whole period, needs a third system sample, ~600 ms). The render
+# test here uses Dora Nav's offline 20 ms / 0.01 / 0.01, not Tracer values; stop_angular must sit above the Mid-360
+# gyro's standstill bias.
+#
+# Set by Dora Nav's profile, not here, but bound by these values:
+# - transport deadlines: navcmd.relay_timeout_ns >= rearm_budgets_ns.relay (340 ms) and the gateway endpoint timeout
+#   above rearm_budgets_ns.provider (360 ms); Dora Nav refuses the profile otherwise ("transport deadline hierarchy").
+# - the Mid-360 node's source config (one for its lidar and its IMU): sample_delay_bound_ns (D) covers the delivery
+#   of both the lidar packets and the IMU samples. A burst after a receive stall recovers only while D +
+#   clock_step_bound_ns stays under the IMU's 5 ms period (200 Hz) and the backlog drains faster than that margin per
+#   sample; otherwise the IMU stream latches until a graph restart (Dora Nav livox_driver README, contracts/
+#   source_basis.md). Not measured on the Orin yet.
+#
+# Thresholds: offline replay of the four Tracer Mini candumps (tests/data/*.candump.gz, recorded 2026-11-22) through
+# the Hunter SE /2 feedback code (2026-12-08). 0x211 (system) arrives at 5.000 Hz, worst normal gap 200.24 ms;
+# 0x221 (motion) at 50 Hz, one dropped frame = 40 ms. With these values the four recordings give 0 invalid ticks;
+# they invalidate only where they should: the first tick after a remote-control takeover (mode 3) and 96-116 ms
+# into a cable pull. Not measured: the host's timestamp latency (Orin), e-stop and fault traffic.
+protocol: nav-exec/2
+simulation: true
+
+feedback:                 # per measured role: who produces it, and the collector's age and gap limits
+  system:        {producer: chassis, max_gap_ns: 250000000, max_age_ns: 300000000, error_bound: 0.0}   # 0x211, 5 Hz
+  linear_motion: {producer: chassis, max_gap_ns: 55000000, max_age_ns: 100000000, error_bound: 0.0}    # 0x221, 50 Hz
+  yaw_motion:    {producer: imu, max_gap_ns: 55000000, max_age_ns: 100000000, error_bound: 0.0}        # Mid-360 IMU, 200 Hz
+                          # (the wheel w reads 1.12-1.15x the true yaw rate: it is not a yaw measurement)
+
+authority:                # the driver's own limits; max_* equal the profile's kinematics (max_reverse unset = 0)
+  feedback_max_age_ns: 300000000    # one authority for every role's freshness; 200 ms fails at 5 Hz
+  min_battery_v: 22.0               # the /1 default's (24 V pack)
+  max_v: 0.2
+  max_reverse: 0.0
+  max_angular: 0.6
+
+clock:                    # SocketCAN kernel stamps -> boot monotonic
+  latency_bound_ns: 5000000         # at most 5 ms (above that linear_motion's max_gap needs 60 ms); measure on the Orin
+  max_bracket_ns: 100000
+  max_segments: 128
+
+imu:                      # yaw_motion = the IMU's rate about base_link z
+  frame: livox_frame                # the Mid-360's frame (robot.yaml sensors.lidar.mount); the IMU output's frame (T2)
+  rotation: [[1, 0, 0], [0, 1, 0], [0, 0, 1]]   # base <- mount rpy [0,0,0] <- imu_in_lidar rpy [0,0,0]
+
+rearm_budgets_ns:         # arm deadlines after prepare: the base confirms CAN mode on its next 0x211, measured
+  driver: 300000000       # 18-169 ms after 421#01 (slowest confirmation in the replay 189 ms)
+  gate: 320000000
+  relay: 340000000
+  provider: 360000000

@@ -1,0 +1,35 @@
+[project]
+name = "tracer-mini-dora-node"
+version = "0.1.0"
+description = "AgileX Tracer Mini for Dora Nav: CAN V2 client, Dora Nav chassis adapter node, hardware double, robot profile"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+dependencies = [
+    # dora-rs is NOT a hard dependency: chassis_node imports dora inside main(), so the client, the double and the
+    # tests run without it. On the robot install the runtime extra with the dora version Dora Nav pins.
+    "pyarrow>=14",
+    "numpy",
+]
+
+[project.optional-dependencies]
+runtime = ["dora-rs==1.1.0"]
+dev = ["pytest>=8", "pyyaml"]
+
+[project.scripts]
+tracer-mini-chassis = "tracer_mini_node.chassis_node:main"
+tracer-mini-fake-base = "tracer_mini_node.double.fake_tracer_base:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["tracer_mini_node*"]
+
+[tool.setuptools.package-data]
+tracer_mini_node = ["config/*.json"]
+"tracer_mini_node.execution" = ["execution_v2.schema.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

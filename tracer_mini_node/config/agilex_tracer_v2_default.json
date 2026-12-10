@@ -1,0 +1,11 @@
+{
+  "_comment": "Driver agilex_tracer_v2's default (robots/_drivers/agilex_tracer_v2.yaml). tools/profile merges it with the profile's chassis.params (port: the CAN interface) and max_v / max_w from kinematics.max_linear / max_angular. The same values as Dora Nav's in-tree tracer_agilex default: min battery 22.0 V (the Tracer's 24 V pack); command timeout 0.5 s (the base firmware itself stops ~0.65 s after the last 0x111); link_fresh_s: zeros while armed once the base feedback (0x221, 50 Hz) is older than this, so frames queued while a CAN cable is out end in zeros; can_mode_grace_s: armed but the base still not in CAN mode after this -> stop; odom_yaw_scale: the factor on the base's reported w in the odometry only (1.0 = as reported; a profile sets e.g. 0.88 in chassis.params, which may only name keys present here).",
+  "port": null,
+  "cmd_timeout_s": 0.5,
+  "stop_hold_s": 0.5,
+  "min_battery_v": 22.0,
+  "base_silent_s": 1.0,
+  "link_fresh_s": 0.15,
+  "can_mode_grace_s": 1.0,
+  "odom_yaw_scale": 1.0
+}

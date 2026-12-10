@@ -1,0 +1,13 @@
+# Conformance kit of the Tracer Mini 2D variant (Dora Nav docs/ROBOT_KIT.md).
+kit_version: 1
+robot: agilex_tracer_mini_2d
+stack: carto2d
+claims: 4                         # L0-L4 at tracer_garage_carto on Dora Nav b7e7d21 (nav modules P4, 2026-12-03), the
+                                  # Orin's deployment: check report 81 PASS (carto2d in the L2 loop on the A2M8 map's
+                                  # grid) + the 8 L4 checks on the real car (a 0.88 m goal SUCCEEDED in 7.0 s, 2.5 cm
+                                  # off) = 89 PASS, 0 FAIL, 0 SKIP, level L4. Package 5b3ab95, dora-nav-lidar2d
+                                  # f895064, dora-nav-cartographer a09c6d7. Report: Orin ws/tracer2d_b7e7d21/
+                                  # conformance/agilex_tracer_mini_2d/report_l4.json
+live:
+  max_goal_dist_m: 1.0
+exceptions: []
