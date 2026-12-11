@@ -79,6 +79,10 @@ for now, so from this package the dataflow is started by hand.
 
 ## Execution /2 (simulation only)
 
+> **Experimental / 实验性：** the execution /2 interface in this package (`nav-exec/2`, `execution_v2.schema.json`) is a working draft used by an early ARP (Agentic Robot Protocol) prototype. It may change without notice and is not a published ARP specification.
+>
+> 此处的 execution /2 接口（`nav-exec/2`、`execution_v2.schema.json`）是 ARP（智能体机器人协议）早期原型所用的工作草案，可能随时变更，不是已发布的 ARP 规范。
+
 `tracer_mini_node/execution/` is the Tracer's driver side of Dora Nav's execution /2 (nav-exec/2): the drive authority
 (bind, fences, health, arm on a 0x211 that shows CAN mode), per-role feedback (system and linear_motion from the base,
 yaw_motion from the Mid-360's IMU) and the source binding. Its values are `robots/agilex_tracer_mini/execution_v2.yaml`.
